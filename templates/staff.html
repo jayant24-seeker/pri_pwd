@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Staff Dashboard - CitizenConnect</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    :root {
+      --color-dark-bg:        #222831;
+      --color-text-primary:   #DFD0B8;
+      --color-text-secondary: #B0A495;
+      --color-accent:         #E1B12C;
+      --color-subtle-accent:  #948979;
+      --color-form-bg:        rgba(57,62,70,.7);
+      --color-card-bg:        rgba(34,40,49,.85);
+      --color-success:        #28a745;
+      --color-in-progress:    #0dcaf0;
+      --color-danger:         #dc3545;
+    }
+    body { font-family:'Segoe UI',sans-serif; margin:0; background:var(--color-dark-bg); color:var(--color-text-primary); overflow-x:hidden; }
+    #fireflies,#connecting-particles { position:fixed; top:0; left:0; width:100%; height:100vh; pointer-events:none; }
+    #fireflies            { z-index:1; }
+    #connecting-particles { z-index:2; }
+    .main-content { position:relative; z-index:3; padding-top:56px; }
+
+    /* Navbar */
+    .navbar { padding:1rem 2rem; border-bottom:1px solid rgba(148,137,121,.3); background-color:rgba(34,40,49,.9); backdrop-filter:blur(8px); }
+    .brand-logo { color:var(--color-text-primary)!important; font-weight:bold; font-size:1.6rem; letter-spacing:.5px; }
+    .nav-link { color:var(--color-text-secondary); font-weight:500; transition:color .3s; }
+    .nav-link:hover { color:var(--color-accent); }
+
+    /* Buttons */
+    .btn-custom { padding:10px 25px; border-radius:30px; font-weight:600; border:2px solid var(--color-accent); background:linear-gradient(45deg,var(--color-accent),#DFD0B8); color:var(--color-dark-bg); transition:all .4s ease; text-align:center; }
+    .btn-custom:hover { transform:translateY(-2px); box-shadow:0 5px 20px rgba(225,177,44,.4); }
+    .btn-secondary-custom { background-color:transparent; border:1px solid var(--color-subtle-accent); color:var(--color-text-secondary); padding:10px 25px; border-radius:30px; font-weight:600; transition:all .3s ease; }
+    .btn-secondary-custom:hover { background-color:var(--color-form-bg); border-color:var(--color-text-primary); color:var(--color-text-primary); }
+
+    /* Dashboard layout */
+    .dashboard-container { padding:40px 20px; }
+    .dashboard-view { display:none; }
+    .dashboard-view.active { display:block; animation:fadeIn .8s ease-out forwards; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+    .card-custom { background:var(--color-card-bg); padding:2rem; border-radius:15px; border:1px solid rgba(148,137,121,.3); box-shadow:0 8px 25px rgba(0,0,0,.4); backdrop-filter:blur(10px); }
+
+    /* Stat cards */
+    .stat-card { background:var(--color-form-bg); border:1px solid var(--color-subtle-accent); border-radius:12px; padding:1.5rem; display:flex; align-items:center; gap:1rem; }
+    .stat-card .icon-wrapper { width:50px; height:50px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.5rem; }
+    .stat-card .icon-wrapper.accent  { background-color:rgba(225,177,44,.1); color:var(--color-accent); }
+    .stat-card .icon-wrapper.danger  { background-color:rgba(220,53,69,.1);  color:var(--color-danger); }
+    .stat-card .icon-wrapper.success { background-color:rgba(40,167,69,.1);  color:var(--color-success); }
+    .stat-card .stat-number { font-size:2.25rem; font-weight:700; line-height:1; }
+
+    /* Table */
+    .table-custom { background-color:var(--color-form-bg); border-radius:15px; overflow:hidden; border:1px solid var(--color-subtle-accent); }
+    .table-custom th { background-color:rgba(0,0,0,.2); color:var(--color-text-secondary); border-bottom:2px solid var(--color-subtle-accent); }
+    .table-custom td { color:var(--color-text-primary); vertical-align:middle; }
+    .table-custom tbody tr:hover { background-color:rgba(255,255,255,.05); }
+    .table-dark { --bs-table-bg:transparent; --bs-table-striped-bg:rgba(255,255,255,.03); }
+
+    /* Status badges */
+    .status-badge { font-weight:bold; padding:.25rem .75rem; border-radius:20px; font-size:.8rem; border:1px solid; }
+    .status-badge.new         { background-color:rgba(225,177,44,.1); color:var(--color-accent);       border-color:rgba(225,177,44,.4); }
+    .status-badge.in-progress { background-color:rgba(13,202,240,.1); color:var(--color-in-progress); border-color:rgba(13,202,240,.4); }
+    .status-badge.resolved    { background-color:rgba(40,167,69,.1);  color:var(--color-success);     border-color:rgba(40,167,69,.4); }
+
+    /* Details section */
+    .details-section h4 { border-bottom:1px solid var(--color-subtle-accent); padding-bottom:.5rem; margin-bottom:1rem; font-weight:600; }
+
+    /* Activity log */
+    .activity-log { list-style:none; padding:0; }
+    .activity-log li { position:relative; padding-left:30px; padding-bottom:25px; }
+    .activity-log li::before { content:''; position:absolute; left:0; top:5px; width:15px; height:15px; border-radius:50%; background-color:var(--color-subtle-accent); border:3px solid var(--color-card-bg); }
+    .activity-log li::after  { content:''; position:absolute; left:6px; top:20px; width:3px; height:calc(100% - 10px); background-color:var(--color-subtle-accent); }
+    .activity-log li:last-child::after { display:none; }
+    .activity-log li.active::before    { background-color:var(--color-accent);  box-shadow:0 0 10px var(--color-accent); }
+    .activity-log li.completed::before { background-color:var(--color-success); box-shadow:0 0 10px var(--color-success); }
+
+    /* Modals */
+    .modal-backdrop.show { opacity:.8; }
+    .modal-content { background-color:var(--color-card-bg); border:1px solid var(--color-subtle-accent); }
+    .modal-header  { border-bottom-color:var(--color-subtle-accent); }
+    .form-control,.form-select { background-color:var(--color-dark-bg); border:1px solid var(--color-subtle-accent); color:var(--color-text-primary); border-radius:8px; padding:12px 15px; }
+    .form-control:focus,.form-select:focus { background-color:var(--color-dark-bg); color:var(--color-text-primary); border-color:var(--color-accent); box-shadow:0 0 0 .25rem rgba(225,177,44,.25); }
+  </style>
+</head>
+<body>
+  <canvas id="fireflies"></canvas>
+  <canvas id="connecting-particles"></canvas>
+
+  <div class="main-content">
+    <nav class="navbar navbar-expand-lg fixed-top" data-bs-theme="dark">
+      <div class="container-fluid">
+        <a class="navbar-brand brand-logo" href="#">CitizenConnect</a>
+        <div class="d-flex align-items-center">
+          <span class="nav-link me-3">Welcome, Jr. Engineer Sharma</span>
+          <a href="{{ url_for('logout') }}" class="btn btn-secondary-custom btn-sm">Logout</a>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container-fluid dashboard-container">
+
+      <!-- Main Dashboard View -->
+      <div id="official-dashboard" class="dashboard-view active">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h1 class="h2 fw-bold">Complaints Dashboard</h1>
+        </div>
+
+        <!-- Stat Cards -->
+        <div class="row g-4 mb-4">
+          <div class="col-lg-4 col-md-6">
+            <div class="stat-card">
+              <div class="icon-wrapper accent"><i class="bi bi-inbox-fill"></i></div>
+              <div><p class="text-secondary m-0">New Complaints</p><p class="stat-number">4</p></div>
+            </div>
+          </div>
+          <div class="col-lg-4 col-md-6">
+            <div class="stat-card">
+              <div class="icon-wrapper danger"><i class="bi bi-hourglass-split"></i></div>
+              <div><p class="text-secondary m-0">Deadline Approaching</p><p class="stat-number">2</p></div>
+            </div>
+          </div>
+          <div class="col-lg-4 col-md-12">
+            <div class="stat-card">
+              <div class="icon-wrapper success"><i class="bi bi-check2-circle"></i></div>
+              <div><p class="text-secondary m-0">Resolved This Week</p><p class="stat-number">18</p></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Complaints Table -->
+        <div class="table-responsive table-custom">
+          <table class="table table-dark table-striped table-borderless">
+            <thead>
+              <tr>
+                <th class="p-3">Track ID</th>
+                <th class="p-3">Issue</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Deadline</th>
+                <th class="p-3">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="p-3 font-monospace">CZN-X4K-9B1</td>
+                <td class="p-3">Broken Pothole</td>
+                <td class="p-3"><span class="status-badge in-progress">In Progress</span></td>
+                <td class="p-3 text-danger fw-bold">23 hours</td>
+                <td class="p-3"><button class="btn btn-sm btn-outline-light" data-show="complaint-details">View Details</button></td>
+              </tr>
+              <tr>
+                <td class="p-3 font-monospace">CZN-L8P-3F7</td>
+                <td class="p-3">Garbage Overflow</td>
+                <td class="p-3"><span class="status-badge new">New</span></td>
+                <td class="p-3">47 hours</td>
+                <td class="p-3"><button class="btn btn-sm btn-outline-light" data-show="complaint-details">View Details</button></td>
+              </tr>
+              <tr>
+                <td class="p-3 font-monospace">CZN-A5B-1C2</td>
+                <td class="p-3">Water Leakage</td>
+                <td class="p-3"><span class="status-badge resolved">Resolved</span></td>
+                <td class="p-3">—</td>
+                <td class="p-3"><button class="btn btn-sm btn-outline-light" data-show="complaint-details">View Details</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Complaint Details View -->
+      <div id="complaint-details" class="dashboard-view">
+        <button class="btn btn-secondary-custom mb-4" data-show="official-dashboard">
+          <i class="bi bi-arrow-left me-2"></i>Back to Dashboard
+        </button>
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="card-custom h-100">
+              <div class="d-flex justify-content-between align-items-start mb-4">
+                <div>
+                  <h2 class="h3 fw-bold">Complaint Details</h2>
+                  <p class="font-monospace text-secondary mt-1">ID: CZN-X4K-9B1</p>
+                </div>
+                <span class="status-badge in-progress">In Progress</span>
+              </div>
+              <div class="row g-4 details-section">
+                <div class="col-md-6">
+                  <h4>Issue Information</h4>
+                  <p><strong class="w-25 d-inline-block text-secondary">Type:</strong> Broken Pothole</p>
+                  <p><strong class="w-25 d-inline-block text-secondary">Location:</strong> Jagat Farm, GN</p>
+                  <p><strong class="w-25 d-inline-block text-secondary">Reported:</strong> Sep 9, 8:45 AM</p>
+                </div>
+                <div class="col-md-6">
+                  <h4>Citizen Details</h4>
+                  <p><strong class="w-25 d-inline-block text-secondary">Name:</strong> R. Kumar</p>
+                  <p><strong class="w-25 d-inline-block text-secondary">Contact:</strong> +91******3210</p>
+                </div>
+                <div class="col-12">
+                  <h4>Description &amp; Proof</h4>
+                  <p class="p-3 rounded-2" style="background:var(--color-dark-bg)">AI analysis suggests a severe pothole at the captured coordinates. The road surface appears cracked, posing a hazard to vehicles.</p>
+                  <img src="https://placehold.co/200x150/222831/DFD0B8?text=Photo+Proof" alt="Pothole evidence" class="rounded-2 border border-secondary">
+                </div>
+                <div class="col-12">
+                  <h4>Actions</h4>
+                  <div class="p-3 rounded-2 mb-3" style="background:rgba(220,53,69,.1);border:1px solid var(--color-danger)">
+                    <p class="m-0 fw-bold text-danger">Deadline: September 10, 2025, 08:45 AM (23 hours remaining)</p>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-custom" data-bs-toggle="modal" data-bs-target="#resolveModal">
+                      <i class="bi bi-check-circle me-2"></i>Mark as Resolved
+                    </button>
+                    <button class="btn btn-secondary-custom" data-bs-toggle="modal" data-bs-target="#updateModal">
+                      <i class="bi bi-pencil-square me-2"></i>Update Status
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="card-custom h-100">
+              <h3 class="h4 fw-bold mb-4">Activity Log</h3>
+              <ul class="activity-log">
+                <li class="completed">
+                  <p class="fw-bold">Complaint Lodged</p>
+                  <p class="text-secondary" style="font-size:.85rem">By Citizen (R. Kumar)<br>Sep 9, 8:45 AM</p>
+                </li>
+                <li class="active">
+                  <p class="fw-bold">Assigned to: Junior Engineer</p>
+                  <p class="text-secondary" style="font-size:.85rem">System automated assignment<br>Sep 9, 8:47 AM</p>
+                </li>
+                <li>
+                  <p class="fw-bold text-secondary">Next Escalation: Asst. Engineer</p>
+                  <p class="text-secondary" style="font-size:.85rem">If not resolved by deadline</p>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Resolve Modal -->
+  <div class="modal fade" id="resolveModal" tabindex="-1" aria-labelledby="resolveModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-light">
+        <div class="modal-header">
+          <h5 class="modal-title h4" id="resolveModalLabel">Mark Complaint as Resolved</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-secondary">Upload proof of work and add comments. This will close the ticket.</p>
+          <div class="mb-3">
+            <label for="resolve-proof" class="form-label">Proof of Work *</label>
+            <input class="form-control" type="file" id="resolve-proof" required>
+          </div>
+          <div class="mb-3">
+            <label for="resolve-comments" class="form-label">Comments for Citizen</label>
+            <textarea class="form-control" id="resolve-comments" rows="3" placeholder="e.g., The pothole has been repaired."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-secondary-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-custom" data-bs-dismiss="modal">Submit Resolution</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update Status Modal -->
+  <div class="modal fade" id="updateModal" tabindex="-1" aria-labelledby="updateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-light">
+        <div class="modal-header">
+          <h5 class="modal-title h4" id="updateModalLabel">Update Complaint Status</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-secondary">Select a new status and add internal notes for the record.</p>
+          <div class="mb-3">
+            <label for="status-update" class="form-label">New Status</label>
+            <select class="form-select" id="status-update">
+              <option>Acknowledged</option>
+              <option>Work In Progress</option>
+              <option>On Hold (Awaiting Resources)</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="update-notes" class="form-label">Internal Notes (Optional)</label>
+            <textarea class="form-control" id="update-notes" rows="3" placeholder="e.g., Repair team assigned."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-secondary-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-custom" data-bs-dismiss="modal">Update Status</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='animations.js') }}"></script>
+  <script>
+    const ALL_VIEWS = ['official-dashboard', 'complaint-details'];
+
+    function showView(id) {
+      ALL_VIEWS.forEach(v => document.getElementById(v).classList.remove('active'));
+      document.getElementById(id)?.classList.add('active');
+      window.scrollTo(0, 0);
+    }
+
+    // Delegate all data-show clicks
+    document.addEventListener('click', e => {
+      const el = e.target.closest('[data-show]');
+      if (el) { e.preventDefault(); showView(el.dataset.show); }
+    });
+  </script>
+</body>
+</html>

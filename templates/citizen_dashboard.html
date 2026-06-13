@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard - CitizenConnect</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js" defer></script>
+  <style>
+    :root {
+      --color-dark-bg:       #222831;
+      --color-sidebar-bg:    #1d222a;
+      --color-text-primary:  #DFD0B8;
+      --color-text-secondary:#B0A495;
+      --color-accent:        #E1B12C;
+      --color-subtle-accent: #948979;
+      --color-form-bg:       rgba(57,62,70,.7);
+      --color-card-bg:       rgba(34,40,49,.85);
+      --color-success:       #28a745;
+      --color-in-progress:   #0dcaf0;
+      --sidebar-width:       260px;
+    }
+    body { font-family:'Segoe UI',sans-serif; margin:0; background:var(--color-dark-bg); color:var(--color-text-primary); overflow-x:hidden; }
+    #fireflies,#connecting-particles { position:fixed; top:0; left:0; width:100%; height:100vh; pointer-events:none; z-index:0; }
+    .page-wrapper { position:relative; z-index:3; }
+
+    /* Sidebar */
+    .sidebar { width:var(--sidebar-width); height:100vh; position:fixed; top:0; left:0; background:var(--color-sidebar-bg); border-right:1px solid rgba(148,137,121,.2); display:flex; flex-direction:column; padding:1.5rem 1rem; transition:transform .4s ease-in-out; z-index:1000; box-shadow:10px 0 40px rgba(0,0,0,.5); }
+    .sidebar-header { text-align:center; padding-bottom:1.5rem; margin-bottom:1rem; border-bottom:1px solid rgba(148,137,121,.2); color:var(--color-text-secondary); font-weight:500; }
+    .sidebar-nav { list-style:none; padding:0; }
+    .sidebar-nav a { display:flex; align-items:center; padding:1rem 1.2rem; border-radius:8px; color:var(--color-text-secondary); font-weight:500; text-decoration:none; transition:all .3s ease; margin-bottom:.5rem; }
+    .sidebar-nav a:hover { background:var(--color-form-bg); color:var(--color-accent); }
+    .sidebar-nav a.active { background:linear-gradient(90deg,var(--color-accent),rgba(225,177,44,.4)); color:var(--color-dark-bg); font-weight:600; box-shadow:0 4px 15px rgba(225,177,44,.2); }
+    .sidebar-nav a i { font-size:1.4rem; margin-right:1rem; width:25px; }
+    .sidebar-footer { margin-top:auto; }
+
+    /* Navbar */
+    .navbar { padding:.75rem 2rem; border-bottom:1px solid rgba(148,137,121,.3); background-color:rgba(34,40,49,.9); backdrop-filter:blur(8px); }
+    .navbar .brand-logo { color:var(--color-text-primary)!important; font-weight:bold; font-size:1.8rem; letter-spacing:.5px; cursor:pointer; user-select:none; transition:color .3s ease; }
+    .navbar .brand-logo:hover { color:var(--color-accent)!important; }
+
+    /* Main layout */
+    .main-content { transition:margin-left .4s ease-in-out; margin-left:var(--sidebar-width); width:calc(100% - var(--sidebar-width)); }
+    .page-wrapper.sidebar-collapsed .sidebar       { transform:translateX(calc(-1 * var(--sidebar-width))); }
+    .page-wrapper.sidebar-collapsed .main-content  { margin-left:0; width:100%; }
+    @media (max-width:991.98px) {
+      .sidebar { transform:translateX(calc(-1 * var(--sidebar-width))); }
+      .page-wrapper.sidebar-toggled .sidebar { transform:translateX(0); }
+      .main-content { margin-left:0; width:100%; }
+      .page-wrapper.sidebar-toggled .main-content { filter:brightness(.7); }
+    }
+
+    /* Notification panel */
+    .notification-bell { color:var(--color-text-secondary); transition:color .3s ease; text-decoration:none; }
+    .notification-bell:hover { color:var(--color-accent); }
+    .notification-bell .badge { font-size:.6em; padding:.3em .5em; border:2px solid var(--color-dark-bg); }
+    .notification-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,.5); backdrop-filter:blur(2px); z-index:1040; opacity:0; pointer-events:none; transition:opacity .4s ease-in-out; }
+    .notification-overlay.active { opacity:1; pointer-events:auto; }
+    .notification-panel { position:fixed; top:0; right:0; width:100%; max-width:360px; height:100vh; background:var(--color-sidebar-bg); z-index:1050; transform:translateX(100%); transition:transform .4s ease-in-out; display:flex; flex-direction:column; box-shadow:-10px 0 30px rgba(0,0,0,.4); }
+    .notification-panel.open { transform:translateX(0); }
+    .notification-panel .panel-header { display:flex; justify-content:space-between; align-items:center; padding:1rem 1.5rem; border-bottom:1px solid rgba(148,137,121,.2); }
+    .notification-panel .panel-header h4 { margin:0; font-weight:600; }
+    #close-notification-btn { background:none; border:none; color:var(--color-text-secondary); font-size:2rem; line-height:1; padding:0; cursor:pointer; transition:color .3s; }
+    #close-notification-btn:hover { color:var(--color-accent); }
+    .notification-panel .panel-body { padding:0; list-style:none; overflow-y:auto; flex-grow:1; margin:0; }
+    .notification-item { display:flex; padding:1rem 1.5rem; border-bottom:1px solid rgba(148,137,121,.2); transition:background-color .3s; }
+    .notification-item:hover { background:var(--color-form-bg); }
+    .notification-item .icon { font-size:1.5rem; margin-right:1rem; color:var(--color-accent); }
+    .notification-item .content p { margin:0; font-weight:500; }
+    .notification-item .content span { font-size:.8rem; color:var(--color-text-secondary); }
+    .notification-panel .panel-footer { padding:1rem; text-align:center; border-top:1px solid rgba(148,137,121,.2); }
+    .notification-panel .panel-footer a { color:var(--color-accent); text-decoration:none; font-weight:500; }
+
+    /* Buttons */
+    .btn-custom { padding:12px 25px; border-radius:30px; font-weight:600; border:2px solid var(--color-accent); background:linear-gradient(45deg,var(--color-accent),#DFD0B8); color:var(--color-dark-bg); transition:all .4s ease; text-align:center; }
+    .btn-custom:hover { transform:translateY(-2px); box-shadow:0 5px 20px rgba(225,177,44,.4); }
+    .btn-secondary-custom { background-color:transparent; border:1px solid var(--color-subtle-accent); color:var(--color-text-secondary); padding:12px 25px; border-radius:30px; font-weight:600; transition:all .3s ease; }
+    .btn-secondary-custom:hover { background-color:var(--color-form-bg); border-color:var(--color-text-primary); color:var(--color-text-primary); }
+
+    /* Dashboard pages */
+    .dashboard-container { padding:40px; }
+    .dashboard-page { display:none; width:100%; }
+    .dashboard-page.active { display:block; animation:fadeIn .8s ease-out forwards; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+    /* Cards */
+    .card-custom { width:100%; max-width:700px; margin:auto; background:var(--color-card-bg); padding:40px; border-radius:15px; border:1px solid rgba(148,137,121,.3); box-shadow:0 8px 25px rgba(0,0,0,.4); backdrop-filter:blur(10px); }
+    .card-custom h2 { color:var(--color-text-primary); font-weight:700; }
+    .card-custom .subtitle { color:var(--color-text-secondary); margin-bottom:30px; }
+    .dashboard-choice { display:flex; align-items:center; width:100%; text-align:left; padding:2rem; border:1px solid var(--color-subtle-accent); border-radius:12px; background-color:transparent; color:var(--color-text-primary); transition:all .3s ease; }
+    .dashboard-choice:hover { border-color:var(--color-accent); background-color:var(--color-form-bg); transform:translateY(-5px); }
+    .dashboard-choice i { font-size:2.5rem; color:var(--color-accent); margin-right:1.5rem; }
+    .dashboard-choice h3 { font-weight:bold; margin:0; }
+    .dashboard-choice p { color:var(--color-text-secondary); margin:0; }
+
+    /* Forms */
+    .form-label { text-align:left; display:block; margin-bottom:.5rem; font-weight:500; color:var(--color-text-secondary); }
+    .form-control,.form-select { background-color:var(--color-dark-bg); border:1px solid var(--color-subtle-accent); color:var(--color-text-primary); border-radius:8px; padding:12px 15px; }
+    .form-control:focus,.form-select:focus { background-color:var(--color-dark-bg); color:var(--color-text-primary); border-color:var(--color-accent); box-shadow:0 0 0 .25rem rgba(225,177,44,.25); }
+    .form-control::placeholder { color:var(--color-text-secondary); }
+    .form-control:read-only { background-color:#2a303a; }
+
+    /* Photo upload */
+    #photo-upload-area { border:2px dashed var(--color-subtle-accent); border-radius:12px; padding:2rem; text-align:center; cursor:pointer; transition:all .3s; }
+    #photo-upload-area:hover { border-color:var(--color-accent); background-color:var(--color-form-bg); }
+    #upload-prompt i { font-size:3rem; color:var(--color-subtle-accent); }
+    #ai-status { font-size:.9rem; margin-top:1rem; }
+
+    /* Track ID */
+    .track-id-display { background:rgba(225,177,44,.1); border:2px dashed rgba(225,177,44,.5); border-radius:12px; padding:1rem; }
+    .track-id-display #track-id { color:var(--color-accent); font-family:monospace; }
+
+    /* Status badges */
+    .status-badge { font-weight:bold; padding:.25rem .75rem; border-radius:20px; font-size:.9rem; border:1px solid; }
+    .status-badge.in-progress { background-color:rgba(13,202,240,.1); color:var(--color-in-progress); border-color:rgba(13,202,240,.4); }
+    .status-badge.completed   { background-color:rgba(40,167,69,.1);  color:var(--color-success);     border-color:rgba(40,167,69,.4); }
+
+    /* Activity log */
+    .activity-log { list-style:none; padding-left:1rem; }
+    .activity-log li { position:relative; padding-left:30px; padding-bottom:25px; }
+    .activity-log li::before { content:''; position:absolute; left:0; top:5px; width:15px; height:15px; border-radius:50%; background-color:var(--color-subtle-accent); border:3px solid var(--color-dark-bg); }
+    .activity-log li::after  { content:''; position:absolute; left:6px; top:20px; width:3px; height:calc(100% - 10px); background-color:var(--color-subtle-accent); }
+    .activity-log li:last-child::after { display:none; }
+    .activity-log li.active::before    { background-color:var(--color-accent);  box-shadow:0 0 10px var(--color-accent); }
+    .activity-log li.completed::before { background-color:var(--color-success); box-shadow:0 0 10px var(--color-success); }
+  </style>
+</head>
+<body>
+  <canvas id="fireflies"></canvas>
+  <canvas id="connecting-particles"></canvas>
+
+  <div class="page-wrapper">
+    <aside class="sidebar">
+      <div class="sidebar-header">Menu</div>
+      <ul class="sidebar-nav">
+        <li><a href="#" data-page="page-home" class="active"><i class="bi bi-house-door-fill"></i> Home</a></li>
+        <li><a href="#" data-page="page-lodge-complaint page-track-input page-track-status"><i class="bi bi-list-check"></i> Complaints</a></li>
+        <li><a href="#" data-page="page-settings"><i class="bi bi-gear-fill"></i> Settings</a></li>
+      </ul>
+      <ul class="sidebar-nav sidebar-footer">
+        <li><a href="#" data-page="page-profile"><i class="bi bi-person-circle"></i> Profile</a></li>
+        <li><a href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a></li>
+      </ul>
+    </aside>
+
+    <div class="main-content">
+      <nav class="navbar navbar-expand-lg" data-bs-theme="dark">
+        <div class="container-fluid">
+          <span class="brand-logo" id="sidebarToggle">CitizenConnect</span>
+          <div class="d-flex align-items-center ms-auto">
+            <a href="#" class="position-relative me-4 notification-bell" id="notification-bell-btn" aria-label="Notifications">
+              <i class="bi bi-bell-fill fs-5"></i>
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notification-badge">3</span>
+            </a>
+            <a href="{{ url_for('logout') }}" class="btn btn-secondary-custom btn-sm d-none d-sm-block">Logout</a>
+          </div>
+        </div>
+      </nav>
+
+      <main class="dashboard-container">
+
+        <!-- Home -->
+        <div id="page-home" class="dashboard-page active">
+          <div class="card-custom text-center">
+            <h2>Welcome, Citizen!</h2>
+            <p class="subtitle">What would you like to do today?</p>
+            <div class="vstack gap-3">
+              <button class="dashboard-choice" data-show="page-lodge-complaint">
+                <i class="bi bi-plus-circle-dotted"></i>
+                <div><h3>Lodge a New Complaint</h3><p>Report a new civic issue in your area.</p></div>
+              </button>
+              <button class="dashboard-choice" data-show="page-track-input">
+                <i class="bi bi-geo-alt"></i>
+                <div><h3>Track Existing Complaint</h3><p>Check the status of a previously reported issue.</p></div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lodge Complaint -->
+        <div id="page-lodge-complaint" class="dashboard-page">
+          <div class="card-custom">
+            <h2 class="text-center">Lodge a New Complaint</h2>
+            <p class="subtitle text-center">Fill the details below. Fields with * are required.</p>
+            <form id="complaint-form">
+              <div class="mb-4">
+                <label class="form-label">1. Upload Photo Proof (Optional)</label>
+                <div id="photo-upload-area">
+                  <div id="upload-prompt">
+                    <i class="bi bi-cloud-upload"></i>
+                    <p class="text-secondary mt-2">Click to upload image</p>
+                  </div>
+                  <img id="uploaded-image-preview" src="" class="d-none rounded-2" style="max-height:200px;margin:auto;" alt="Preview">
+                </div>
+                <input type="file" id="photo-proof-input" name="photo_proof" class="d-none" accept=".jpg,.jpeg,.png">
+                <p id="ai-status" class="text-center text-secondary d-none"></p>
+              </div>
+              <div class="mb-4">
+                <label for="issue-type" class="form-label">2. Issue Type *</label>
+                <select id="issue-type" name="issue_type" class="form-select" required>
+                  <option value="" disabled selected>-- Select an issue type --</option>
+                  <option value="Broken Pothole">Broken Pothole</option>
+                  <option value="Garbage Overflow">Garbage Overflow</option>
+                  <option value="Streetlight Not Working">Streetlight Not Working</option>
+                </select>
+              </div>
+              <div class="mb-4">
+                <label for="issue-description" class="form-label">3. Description *</label>
+                <textarea id="issue-description" name="description" rows="4" class="form-control"
+                          placeholder="Please provide a detailed description of the issue." required></textarea>
+              </div>
+              <div class="mb-4">
+                <label for="pincode" class="form-label">4. Area Pincode *</label>
+                <input type="text" id="pincode" name="pincode" class="form-control"
+                       pattern="\d{6}" placeholder="Enter 6-digit Pincode" required>
+                <p id="pincode-result" class="mt-2 text-secondary"></p>
+              </div>
+              <div class="mb-4">
+                <label class="form-label">5. GPS Location *</label>
+                <div class="d-flex align-items-center gap-3 p-3 border border-secondary rounded-2" style="background-color:#2a303a">
+                  <i class="bi bi-pin-map-fill" style="font-size:1.5rem;color:var(--color-accent)"></i>
+                  <div>
+                    <p class="fw-bold m-0" id="gps-location">Fetching location…</p>
+                    <p class="text-secondary m-0" style="font-size:.8rem">Location captured via browser.</p>
+                  </div>
+                </div>
+                <input type="hidden" name="gps_location" id="gps-location-input">
+              </div>
+              <button type="submit" class="btn btn-custom w-100">Submit Complaint</button>
+              <button type="button" class="btn btn-secondary-custom w-100 mt-2" data-show="page-home">Cancel</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Submitted -->
+        <div id="page-submitted" class="dashboard-page">
+          <div class="card-custom text-center">
+            <lottie-player src="https://assets10.lottiefiles.com/packages/lf20_iszs2brv.json"
+                           background="transparent" speed="1"
+                           style="width:150px;height:150px;margin:0 auto;" autoplay></lottie-player>
+            <h2>Complaint Submitted!</h2>
+            <p class="subtitle">Your issue is recorded. Please save your Track ID for reference.</p>
+            <div class="track-id-display mb-4">
+              <p class="text-secondary mb-1" style="font-size:.8rem">Your Unique Track ID</p>
+              <p id="track-id" class="h3 fw-bold m-0">CZN-XXX-000</p>
+            </div>
+            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+              <button class="btn btn-custom"          data-show="page-track-status">Track This Complaint</button>
+              <button class="btn btn-secondary-custom" data-show="page-home">Back to Dashboard</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Track Input -->
+        <div id="page-track-input" class="dashboard-page">
+          <div class="card-custom text-center">
+            <h2>Track Your Complaint</h2>
+            <p class="subtitle">Enter your unique Track ID below to see the status.</p>
+            <div class="mb-3">
+              <label for="track-id-input" class="form-label">Enter Your Track ID</label>
+              <input type="text" id="track-id-input" class="form-control text-center fs-5"
+                     style="font-family:monospace" placeholder="CZN-XXX-XXX">
+            </div>
+            <button class="btn btn-custom w-100"          data-show="page-track-status">Track Status</button>
+            <button class="btn btn-secondary-custom w-100 mt-2" data-show="page-home">Back to Dashboard</button>
+          </div>
+        </div>
+
+        <!-- Track Status -->
+        <div id="page-track-status" class="dashboard-page">
+          <div class="card-custom">
+            <div class="d-flex justify-content-between align-items-start mb-4">
+              <div>
+                <h2>Complaint Status</h2>
+                <p class="text-secondary m-0" style="font-family:monospace">ID: CZN-X4K-9B1</p>
+              </div>
+              <div class="text-end">
+                <p class="m-0 text-secondary" style="font-size:.8rem">Status</p>
+                <span class="status-badge in-progress">In Progress</span>
+              </div>
+            </div>
+            <div class="mb-4 border-top border-secondary pt-4">
+              <p><strong class="d-inline-block text-secondary" style="width:100px">Issue:</strong> Broken Pothole</p>
+              <p><strong class="d-inline-block text-secondary" style="width:100px">Location:</strong> Jagat Farm, Greater Noida</p>
+              <p><strong class="d-inline-block text-secondary" style="width:100px">Reported:</strong> Sep 15, 2025, 08:45 AM</p>
+            </div>
+            <div class="p-4 rounded-3" style="background-color:var(--color-dark-bg)">
+              <h3 class="h5 fw-bold mb-4">Activity Log</h3>
+              <ul class="activity-log">
+                <li class="completed">
+                  <p class="fw-bold">Complaint Lodged by Citizen</p>
+                  <p class="text-secondary" style="font-size:.8rem">Sep 15, 2025, 08:45 AM</p>
+                </li>
+                <li class="active">
+                  <p class="fw-bold">Assigned to Junior Engineer (PWD)</p>
+                  <p class="text-secondary" style="font-size:.8rem">Sep 15, 2025, 08:47 AM</p>
+                </li>
+                <li>
+                  <p class="fw-bold text-secondary">Resolution Expected</p>
+                  <p class="text-secondary" style="font-size:.8rem">Deadline: Sep 18, 2025, 08:45 AM</p>
+                </li>
+              </ul>
+            </div>
+            <button class="btn btn-secondary-custom w-100 mt-4" data-show="page-home">Back to Dashboard</button>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div id="page-settings" class="dashboard-page">
+          <div class="card-custom text-center">
+            <i class="bi bi-gear-wide-connected" style="font-size:4rem;color:var(--color-accent)"></i>
+            <h2 class="mt-3">Settings</h2>
+            <p class="subtitle">Manage your application preferences here.</p>
+          </div>
+        </div>
+
+        <!-- Profile -->
+        <div id="page-profile" class="dashboard-page">
+          <div class="card-custom text-center">
+            <i class="bi bi-person-bounding-box" style="font-size:4rem;color:var(--color-accent)"></i>
+            <h2 class="mt-3">User Profile</h2>
+            <p class="subtitle">View and edit your personal information.</p>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Notification overlay + panel -->
+  <div class="notification-overlay" id="notification-overlay"></div>
+  <div class="notification-panel" id="notification-panel">
+    <div class="panel-header">
+      <h4>Notifications</h4>
+      <button id="close-notification-btn" aria-label="Close">&times;</button>
+    </div>
+    <ul class="panel-body">
+      <li class="notification-item">
+        <i class="bi bi-check-circle-fill icon" style="color:var(--color-success)"></i>
+        <div class="content"><p>Complaint CZN-A8C-4F1 Resolved</p><span>September 11, 2025, 11:30 AM</span></div>
+      </li>
+      <li class="notification-item">
+        <i class="bi bi-info-circle-fill icon" style="color:var(--color-in-progress)"></i>
+        <div class="content"><p>Status of CZN-X4K-9B1 updated</p><span>September 11, 2025, 09:15 AM</span></div>
+      </li>
+      <li class="notification-item">
+        <i class="bi bi-exclamation-triangle-fill icon"></i>
+        <div class="content"><p>Action required on your profile</p><span>September 10, 2025, 05:00 PM</span></div>
+      </li>
+    </ul>
+    <div class="panel-footer"><a href="#">View All Notifications</a></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='animations.js') }}"></script>
+  <script>
+    // ── Page routing ────────────────────────────────────────────────────────
+    const ALL_PAGES = [
+      'page-home','page-lodge-complaint','page-submitted',
+      'page-track-input','page-track-status','page-settings','page-profile',
+    ];
+
+    function showPage(pageId) {
+      if (window.innerWidth < 992) {
+        pageWrapper.classList.remove('sidebar-toggled');
+      }
+      ALL_PAGES.forEach(id => document.getElementById(id)?.classList.remove('active'));
+      document.getElementById(pageId)?.classList.add('active');
+
+      // Update sidebar active link
+      document.querySelectorAll('.sidebar-nav a[data-page]').forEach(link => {
+        link.classList.remove('active');
+        if (link.dataset.page.split(' ').includes(pageId)) link.classList.add('active');
+      });
+    }
+
+    // Delegate data-show clicks (buttons & links)
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('[data-show]');
+      if (btn) { e.preventDefault(); showPage(btn.dataset.show); }
+
+      const sideLink = e.target.closest('.sidebar-nav a[data-page]');
+      if (sideLink) { e.preventDefault(); showPage(sideLink.dataset.page.split(' ')[0]); }
+    });
+
+    // ── Sidebar toggle ──────────────────────────────────────────────────────
+    const pageWrapper   = document.querySelector('.page-wrapper');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+
+    sidebarToggle.addEventListener('click', () => {
+      if (window.innerWidth < 992) {
+        pageWrapper.classList.toggle('sidebar-toggled');
+      } else {
+        pageWrapper.classList.toggle('sidebar-collapsed');
+      }
+    });
+
+    // ── Notification panel ──────────────────────────────────────────────────
+    const notifPanel   = document.getElementById('notification-panel');
+    const notifOverlay = document.getElementById('notification-overlay');
+    const notifBadge   = document.getElementById('notification-badge');
+
+    function openNotifications() {
+      notifPanel.classList.add('open');
+      notifOverlay.classList.add('active');
+      if (notifBadge) notifBadge.style.display = 'none';
+    }
+    function closeNotifications() {
+      notifPanel.classList.remove('open');
+      notifOverlay.classList.remove('active');
+    }
+
+    document.getElementById('notification-bell-btn').addEventListener('click', e => {
+      e.preventDefault(); openNotifications();
+    });
+    document.getElementById('close-notification-btn').addEventListener('click', closeNotifications);
+    notifOverlay.addEventListener('click', closeNotifications);
+
+    // ── GPS ─────────────────────────────────────────────────────────────────
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const str = `Lat: ${pos.coords.latitude.toFixed(5)}, Lon: ${pos.coords.longitude.toFixed(5)}`;
+          document.getElementById('gps-location').textContent = str;
+          document.getElementById('gps-location-input').value = str;
+        },
+        () => {
+          const msg = 'Could not get location.';
+          document.getElementById('gps-location').textContent = msg;
+          document.getElementById('gps-location-input').value = msg;
+        }
+      );
+    }
+
+    // ── Photo upload + REAL Gemini Integration ───────────────────────────────
+    const photoArea     = document.getElementById('photo-upload-area');
+    const photoInput    = document.getElementById('photo-proof-input');
+    const uploadPrompt  = document.getElementById('upload-prompt');
+    const imagePreview  = document.getElementById('uploaded-image-preview');
+    const aiStatus      = document.getElementById('ai-status');
+
+    photoArea.addEventListener('click', () => photoInput.click());
+
+    photoInput.addEventListener('change', async function () {
+      if (!this.files?.length) return;
+
+      const file = this.files[0];
+      const reader = new FileReader();
+      reader.onload = e => { imagePreview.src = e.target.result; };
+      reader.readAsDataURL(file);
+
+      // Show immediate loading state
+      aiStatus.textContent = '⚙️ Gemini is analyzing image…';
+      aiStatus.classList.remove('d-none');
+      aiStatus.style.color = 'var(--color-text-secondary)';
+      uploadPrompt.classList.add('d-none');
+      imagePreview.classList.add('d-none');
+
+      // Package up the uploaded image file
+      const formData = new FormData();
+      formData.append('photo_proof', file);
+
+      try {
+        const res = await fetch('/api/analyze-image', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          imagePreview.classList.remove('d-none');
+          aiStatus.innerHTML  = `✅ AI analysis complete. Assigned to: <strong>${data.department}</strong>`;
+          aiStatus.style.color = 'var(--color-success)';
+
+          // Autofill standard form attributes using the AI response data
+          document.getElementById('issue-type').value        = data.issue_type;
+          document.getElementById('issue-description').value = data.description;
+        } else {
+          throw new Error(data.error || 'Processing error');
+        }
+      } catch (err) {
+        imagePreview.classList.add('d-none');
+        uploadPrompt.classList.remove('d-none');
+        aiStatus.innerHTML = `❌ Analysis failed: ${err.message}`;
+        aiStatus.style.color = '#dc3545';
+      }
+    });
+
+    // ── Complaint form submit ───────────────────────────────────────────────
+    document.getElementById('complaint-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const submitBtn = this.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Submitting…';
+
+      try {
+        const res  = await fetch('/lodge-complaint', { method:'POST', body: new FormData(this) });
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById('track-id').textContent       = data.track_id;
+          document.getElementById('track-id-input').value       = data.track_id;
+          showPage('page-submitted');
+        } else {
+          alert('Submission failed: ' + data.error);
+        }
+      } catch {
+        alert('An unexpected error occurred.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = 'Submit Complaint';
+        this.reset();
+        imagePreview.classList.add('d-none');
+        uploadPrompt.classList.remove('d-none');
+        aiStatus.classList.add('d-none');
+      }
+    });
+  </script>
+</body>
+</html>
